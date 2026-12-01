@@ -278,7 +278,7 @@ dialog {
   }
 }
 
-#add-player-modal, #edit-player-modal, #confirm-delete-modal {
+#add-player-modal, #edit-player-modal, #confirm-delete-modal, #step-size-modal {
   margin-top: 40%;
 }
 

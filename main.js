@@ -221,7 +221,6 @@ function registerHandlers() {
     };
   }
 
-
   // leaderboard
   document.getElementById("open-leaderboard-btn").onclick = function() {
     vibrate(vibratePatterns.regButtonPress);
@@ -281,11 +280,15 @@ function registerHandlers() {
     const stepSizeModal = document.getElementById("step-size-modal");
     const stepSizeInput = document.getElementById("step-size-input");
     vibrate(vibratePatterns.regButtonPress);
-    stepSize = parseInt(stepSizeInput.value);
-    if (isNaN(stepSize) || stepSizeInput.validity.rangeUnderflow || stepSizeInput.validity.rangeOverflow || stepSizeInput.validity.stepMismatch) {
+    if (stepSizeInput.validity.rangeUnderflow || 
+        stepSizeInput.validity.rangeOverflow || 
+        stepSizeInput.validity.stepMismatch || 
+        stepSizeInput.validity.valueMissing || 
+        stepSizeInput.validity.badInput) {
       stepSizeInput.reportValidity();
       return;
     }
+    stepSize = parseInt(stepSizeInput.value);
     stepSizeModal.close();
     saveActiveGame();
   };
