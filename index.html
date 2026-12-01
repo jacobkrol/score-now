@@ -8,6 +8,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="description" content="An easy-to-use scorekeeping app for any game. Keep track of player scores, view game history, and check the leaderboard. Perfect for board games, card games, and more!">
     <link rel="icon" type="image/png" href="icons/icon-192.png" sizes="192x192">
+    <link rel="apple-touch-icon" sizes="120x120" href="/icons/icon2-180.png">
     <title>Score Now</title>
     <link rel="stylesheet" href="styles.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,6 +19,7 @@
     <script src="main.js"></script>
 </head>
 <body>
+  <div id="backdrop"></div>
   <div id="top-scoreboard" class="scoreboard" role="main"></div>
   <div id="disk-container" role="figure">
     <canvas width="600" height="600"></canvas>
@@ -30,6 +32,7 @@
       <i id="add-player-btn-icon" class="fa fa-user-plus"></i>
       <span id="add-player-btn-text">Player</span>
     </button>
+    
     <button id="open-history-btn" class="btn">
       <i class="fa fa-history"></i>
       History
@@ -38,10 +41,24 @@
       <i class="fa fa-list-ol"></i>
       Leaderboard
     </button>
-    <button id="reset-game-btn" class="btn btn-danger">
-      <i class="fa fa-rotate-right"></i>
-      Reset
+    <button id="open-more-btn" class="btn">
+      <i class="fa-solid fa-angle-up"></i>
+      <span>More</span>
     </button>
+    <div id="more-controls" class="menu">
+      <button id="open-step-size-btn" class="btn">
+        <i class="fa-solid fa-ruler-vertical"></i>
+        Step Size
+      </button>
+      <button id="open-past-games-btn" class="btn">
+        <i class="fa fa-book"></i>
+        Past Games
+      </button>
+      <button id="reset-game-btn" class="btn btn-danger">
+        <i class="fa fa-rotate-right"></i>
+        Reset Game
+      </button>
+    </div>
   </div>
 
   <dialog id="add-player-modal"> <!-- Modals -->
@@ -49,7 +66,7 @@
     <button id="close-add-modal-btn" class="close-modal-btn">
       <i class="fa fa-times"></i>
     </button>
-    <input type="text" id="new-player-name-input" name="new-player-name-input" required maxlength="20" placeholder="Player Name">
+    <input type="text" id="new-player-name-input" name="new-player-name-input" required maxlength="20" placeholder="Player Name" autofocus>
     <div class="dialog-buttons">
       <button id="create-player-btn" class="btn">
         <i class="fa fa-user-plus"></i>
@@ -81,7 +98,7 @@
     <button id="close-edit-modal-btn" class="close-modal-btn">
       <i class="fa fa-times"></i>
     </button>
-    <input type="text" id="player-name-input" name="player-name-input" placeholder="Player Name" maxlength="20">
+    <input type="text" id="player-name-input" name="player-name-input" placeholder="Player Name" maxlength="20" autofocus>
     <div class="dialog-buttons">
       <button id="save-player-btn" class="btn">
         <i class="fa-solid fa-floppy-disk"></i>
@@ -101,11 +118,6 @@
     <div id="history-entries-container">
       <div id="history-entries-list"></div>
     </div>
-    <div class="dialog-buttons">
-      <button id="open-past-games-btn" class="btn">
-        <i class="fa fa-book"></i>
-        Past Games
-      </button>
   </dialog>
 
   <dialog id="leaderboard-modal">
@@ -114,6 +126,10 @@
       <i class="fa fa-times"></i>
     </button>
     <div id="leaderboard-entries-container">
+      <button id="sort-leaderboard-btn" class="btn btn-text">
+        <i class="fa-solid fa-sort"></i>
+        Sort: <span id="leaderboard-sort-order">High to Low</span>
+      </button>
       <div id="leaderboard-entries-list"></div>
     </div>
   </dialog>
@@ -182,7 +198,7 @@
     <button id="close-past-game-note-modal-btn" class="close-modal-btn">
       <i class="fa fa-times"></i>
     </button>
-    <input id="past-game-note-input" name="past-game-note-input" type="text" placeholder='Note (e.g., "Scrabble")' maxlength="20">
+    <input id="past-game-note-input" name="past-game-note-input" type="text" placeholder='Note (e.g., "Scrabble")' maxlength="35" autofocus>
     <div class="dialog-buttons">
       <button id="save-past-game-note-btn" class="btn">
         <i class="fa-solid fa-floppy-disk"></i>
@@ -191,6 +207,20 @@
       <button id="remove-past-game-note-btn" class="btn btn-danger">
         <i class="fa fa-eraser"></i>
         Clear
+      </button>
+    </div>
+  </dialog>
+
+  <dialog id="step-size-modal">
+    <h2>Edit Step Size</h2>
+    <button id="close-step-size-modal-btn" class="close-modal-btn">
+      <i class="fa fa-times"></i>
+    </button>
+    <input type="number" id="step-size-input" name="step-size-input" min="1" max="100" step="1" placeholder="Step size (e.g., 1)" autofocus required>
+    <div class="dialog-buttons">
+      <button id="save-step-size-btn" class="btn">
+        <i class="fa-solid fa-floppy-disk"></i>
+        Save
       </button>
     </div>
   </dialog>
@@ -237,6 +267,6 @@
   </div>
 </body>
 <footer>
-  <p><a href="https://kroljs.com">Jacob Krol</a> &copy; <span id="copyyear"></span> <span class="weak" style="margin-left: 6px">v1.2.2</span></p>
+  <p><a href="https://kroljs.com">Jacob Krol</a> &copy; <span id="copyyear"></span> <span class="weak" style="margin-left: 6px">v1.3.0</span></p>
 </footer>
 </html>

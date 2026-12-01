@@ -6,6 +6,8 @@ let pendingScore = 0;
 let priorAngle = null;
 let canv, ctx;
 let scorePerRotation = 10;
+let stepSize = 1;
+let leaderboardSort = "desc"; // "asc" || "desc"
 const diskWidth = () => canv.width / 5;
 
 let prevAngle = 0;                     // last raw angle in [-π, π]
@@ -82,11 +84,15 @@ function loadActiveGame() {
     history = savedHistory;
     updateScoreboards();
   }
+  const savedSettings = JSON.parse(localStorage.getItem("settings") || "{}");
+  stepSize = savedSettings.stepSize || 1;
+  leaderboardSort = savedSettings.leaderboardSort || "desc";
 }
 
 function saveActiveGame() {
   localStorage.setItem("players", JSON.stringify(players));
   localStorage.setItem("history", JSON.stringify(history));
+  localStorage.setItem("settings", JSON.stringify({stepSize, leaderboardSort}));
 }
 
 // vibrate if supported
@@ -170,6 +176,7 @@ function registerHandlers() {
     const pastGamesModal = document.getElementById("past-games-modal");
     historyModal.close();
     pastGamesModal.showModal();
+    closeMoreControls();
   }
 
   // past game scores
@@ -218,32 +225,15 @@ function registerHandlers() {
   // leaderboard
   document.getElementById("open-leaderboard-btn").onclick = function() {
     vibrate(vibratePatterns.regButtonPress);
-
-    const leaderboardEntriesList = document.getElementById("leaderboard-entries-list");
-    leaderboardEntriesList.innerHTML = "";
-
-    const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
-    const leaderboardEntryTemplate = document.getElementById("leaderboard-entry-template");
-    for (let i = 0; i < sortedPlayers.length; i++) {
-      const player = sortedPlayers[i];
-      const rank = sortedPlayers.findIndex(p => p.score === player.score) + 1;
-      const entryElement = leaderboardEntryTemplate.cloneNode(true);
-      entryElement.querySelector(".leaderboard-rank").innerText = `#${rank}`;
-      entryElement.querySelector(".leaderboard-name").innerHTML = player.name ? player.name : "<i class='fa fa-user'></i>";
-      entryElement.querySelector(".leaderboard-name").style.color = player.color;
-      entryElement.querySelector(".leaderboard-score").innerText = player.score;
-      leaderboardEntriesList.appendChild(entryElement);
-    }
-    if (players.length === 0) {
-      const noPlayersElem = document.createElement("div");
-      noPlayersElem.className = "leaderboard-entry";
-      noPlayersElem.innerHTML = `<span class="leaderboard-name" style="font-weight: normal">No current players</span>`;
-      leaderboardEntriesList.appendChild(noPlayersElem);
-    }
-
+    populateLeaderboardEntries();
     const leaderboardModal = document.getElementById("leaderboard-modal");
     leaderboardModal.showModal();
   }
+  document.getElementById("sort-leaderboard-btn").onclick = function() {
+    leaderboardSort = leaderboardSort === "asc" ? "desc" : "asc";
+    populateLeaderboardEntries();
+    saveActiveGame();
+  };
   document.getElementById("close-leaderboard-modal-btn").onclick = function() {
     const leaderboardModal = document.getElementById("leaderboard-modal");
     leaderboardModal.close();
@@ -254,6 +244,7 @@ function registerHandlers() {
     vibrate(vibratePatterns.regButtonPress);
     const resetGameModal = document.getElementById("reset-game-modal");
     resetGameModal.showModal();
+    closeMoreControls();
   };
   const resetGameButton = document.getElementById("full-reset-btn");
   resetGameButton.addEventListener('pointerdown', startButtonLongPress);
@@ -273,6 +264,86 @@ function registerHandlers() {
     const resetGameModal = document.getElementById("reset-game-modal");
     resetGameModal.close();
   };
+
+  // step size
+  document.getElementById("open-step-size-btn").onclick = function() {
+    vibrate(vibratePatterns.regButtonPress);
+    const stepSizeModal = document.getElementById("step-size-modal");
+    stepSizeModal.showModal();
+    document.getElementById("step-size-input").value = stepSize;
+    closeMoreControls();
+  };
+  document.getElementById("close-step-size-modal-btn").onclick = function() {
+    const stepSizeModal = document.getElementById("step-size-modal");
+    stepSizeModal.close();
+  };
+  document.getElementById("save-step-size-btn").onclick = function() {
+    const stepSizeModal = document.getElementById("step-size-modal");
+    const stepSizeInput = document.getElementById("step-size-input");
+    vibrate(vibratePatterns.regButtonPress);
+    stepSize = parseInt(stepSizeInput.value);
+    if (isNaN(stepSize) || stepSizeInput.validity.rangeUnderflow || stepSizeInput.validity.rangeOverflow || stepSizeInput.validity.stepMismatch) {
+      stepSizeInput.reportValidity();
+      return;
+    }
+    stepSizeModal.close();
+    saveActiveGame();
+  };
+
+  // more
+  document.getElementById("open-more-btn").onclick = function() {
+    vibrate(vibratePatterns.regButtonPress);
+
+    const isOpening = !document.getElementById("more-controls").classList.contains("open");
+    document.getElementById("open-more-btn").querySelector("i").classList.toggle("open", isOpening);
+    if (isOpening) {
+      document.getElementById("more-controls").classList.toggle("open", true);
+      document.getElementById("backdrop").classList.toggle("open", true);
+      document.getElementById("backdrop").onclick = function() {
+        closeMoreControls();
+      }
+    } else {
+      closeMoreControls();
+    }
+  }
+}
+
+function closeMoreControls() {
+  document.getElementById("more-controls").classList.toggle("closing", true);
+  document.getElementById("backdrop").classList.toggle("closing", true);
+  document.getElementById("open-more-btn").querySelector("i").classList.toggle("open", false);
+  setTimeout(() => {
+    document.getElementById("more-controls").classList.toggle("open", false);
+    document.getElementById("more-controls").classList.toggle("closing", false);
+    document.getElementById("backdrop").classList.toggle("open", false);
+    document.getElementById("backdrop").classList.toggle("closing", false);
+  }, 300);
+}
+
+function populateLeaderboardEntries() {
+  const leaderboardEntriesList = document.getElementById("leaderboard-entries-list");
+  leaderboardEntriesList.innerHTML = "";
+
+  document.getElementById("leaderboard-sort-order").innerText = leaderboardSort === "asc" ? "Low to High" : "High to Low";
+
+  const sortedPlayers = [...players].sort((a, b) => leaderboardSort === "asc" ? a.score - b.score : b.score - a.score);
+  const leaderboardEntryTemplate = document.getElementById("leaderboard-entry-template");
+  for (let i = 0; i < sortedPlayers.length; i++) {
+    const player = sortedPlayers[i];
+    const rank = sortedPlayers.findIndex(p => p.score === player.score) + 1;
+    const entryElement = leaderboardEntryTemplate.cloneNode(true);
+    entryElement.querySelector(".leaderboard-rank").innerText = `#${rank}`;
+    entryElement.querySelector(".leaderboard-name").innerHTML = player.name ? player.name : "<i class='fa fa-user'></i>";
+    entryElement.querySelector(".leaderboard-name").style.color = player.color;
+    entryElement.querySelector(".leaderboard-score").innerText = player.score;
+    leaderboardEntriesList.appendChild(entryElement);
+  }
+  if (players.length === 0) {
+    const noPlayersElem = document.createElement("div");
+    noPlayersElem.className = "leaderboard-entry";
+    noPlayersElem.innerHTML = `<span class="leaderboard-name" style="font-weight: normal">No current players</span>`;
+    leaderboardEntriesList.appendChild(noPlayersElem);
+  }
 }
 
 function getHistoryDescription(entry) {
@@ -679,6 +750,8 @@ function startButtonLongPress(event) {
       localStorage.setItem("gameScores", JSON.stringify(pastGames));
       players = [];
       history = [];
+      stepSize = 1;
+      leaderboardSort = "desc";
       saveActiveGame(); // after game reset
       updateScoreboards();
       requestAnimationFrame(resetCanvas);
@@ -754,7 +827,7 @@ function onPointerMove(event) {
   totalRadians += d;
   prevAngle = angle;
   const rotations = totalRadians / (Math.PI * 2);
-  const newScore = Math.floor(rotations * scorePerRotation);
+  const newScore = Math.floor(rotations * scorePerRotation) * stepSize;
   if (newScore !== pendingScore) {
     vibrate(vibratePatterns.scoreTick);
   }
